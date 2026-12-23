@@ -1,15 +1,15 @@
-functionsDirectory = "D:\\Rudhi\\netlify\\functions"
+functionsDirectory = "/opt/build/repo/netlify/functions"
 functionsDirectoryOrigin = "config"
 redirectsOrigin = "config"
 plugins = []
 headers = []
 
 [build]
-publish = "D:\\Rudhi\\dist"
+publish = "/opt/build/repo/dist"
 publishOrigin = "config"
 commandOrigin = "config"
-command = "npm run build"
-functions = "D:\\Rudhi\\netlify\\functions"
+command = "npm ci && npm run build"
+functions = "/opt/build/repo/netlify/functions"
 
 [build.environment]
 
