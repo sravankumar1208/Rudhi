@@ -1,8 +1,8 @@
 import nodemailer from 'nodemailer';
 
-const SMTP_USER = process.env.SMTP_USER || 'sy7616956@gmail.com';
-const SMTP_PASS = process.env.SMTP_PASS || 'rucwhpavtllsckso';
-const SMTP_FROM = process.env.SMTP_FROM || 'Rudhi <sy7616956@gmail.com>';
+const SMTP_USER = process.env.SMTP_USER;
+const SMTP_PASS = process.env.SMTP_PASS;
+const SMTP_FROM = process.env.SMTP_FROM || `Rudhi <${SMTP_USER}>`;
 
 const SUBJECTS = {
   signup: 'Confirm your email address – Rudhi',
@@ -15,14 +15,13 @@ const SUBJECTS = {
 };
 
 const BRAND = { name: 'Rudhi – Blood Bridge', color: '#C0152A', bg: '#f9fafb' };
-const SUPABASE_URL = 'https://glkolpuocczxxfwjiqag.supabase.co';
-const SITE_URL = 'https://rudhi.vercel.app';
+const SITE_URL = process.env.SITE_URL || 'https://rudhi-blood.netlify.app';
 
 function wrap(body) {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:'Inter',sans-serif;max-width:480px;margin:0 auto;padding:32px;background:${BRAND.bg};"><div style="text-align:center;margin-bottom:24px;"><h1 style="color:${BRAND.color};font-size:24px;margin:0;">${BRAND.name}</h1></div>${body}<p style="color:#6B7280;font-size:12px;text-align:center;">With gratitude,<br/>The Rudhi Team</p></body></html>`;
 }
 
-function buildContent(actionType, tokenHash, redirectTo) {
+function buildContent(actionType, tokenHash) {
   const btn = (url, label) => `<a href="${url}" style="display:inline-block;padding:14px 32px;background:#C0152A;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">${label}</a>`;
   const code = (t) => `<div style="margin:24px 0;text-align:center;padding:16px;background:#f0f0f0;border-radius:8px;font-size:28px;font-weight:bold;letter-spacing:8px;color:#C0152A;">${t}</div>`;
   const note = '<p style="color:#6B7280;font-size:12px;">If you didn\'t request this, you can safely ignore this email.</p>';
@@ -67,12 +66,15 @@ export const handler = async (event) => {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid payload' }) };
     }
 
+    if (!SMTP_USER || !SMTP_PASS) {
+      return { statusCode: 500, headers, body: JSON.stringify({ error: 'SMTP_USER and SMTP_PASS must be configured' }) };
+    }
+
     const recipient = user.email;
     const actionType = email_data.email_action_type;
     const tokenHash = email_data.token_hash || email_data.token || '';
-    const redirectTo = email_data.redirect_to || SITE_URL;
     const subject = SUBJECTS[actionType] || 'Notification from Rudhi';
-    const html = buildContent(actionType, tokenHash, redirectTo);
+    const html = buildContent(actionType, tokenHash);
 
     console.log(`[send-auth-email] Sending ${actionType} to ${recipient}`);
     console.log(`[send-auth-email] Payload fields: token_hash=${!!email_data.token_hash}, token=${!!email_data.token}, redirect_to=${email_data.redirect_to}`);

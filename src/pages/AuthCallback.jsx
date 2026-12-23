@@ -5,7 +5,7 @@ import { useAuthStore } from '../store'
 import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
-import { CheckCircle2, ShieldAlert, KeyRound, ArrowRight, Eye, EyeOff, Lock, RefreshCw, Fingerprint, ShieldCheck, Info } from 'lucide-react'
+import { CheckCircle2, ShieldAlert, KeyRound, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 function getHashParams() {
@@ -14,7 +14,7 @@ function getHashParams() {
     if (!hash || hash.length < 2) return {}
     // Implicit flow tokens are usually in the # fragment
     return Object.fromEntries(new URLSearchParams(hash.substring(1)).entries())
-  } catch (e) {
+  } catch {
     return {}
   }
 }
@@ -51,6 +51,7 @@ export const AuthCallback = () => {
       const code = searchParams.get('code')
       const type = searchParams.get('type')
       const errorParam = searchParams.get('error')
+      const tokenHash = searchParams.get('token_hash')
 
       const hashParams = getHashParams()
       const accessToken = hashParams.access_token || searchParams.get('access_token')
@@ -59,7 +60,7 @@ export const AuthCallback = () => {
 
       const isRecovery = hashType === 'recovery' || type === 'recovery' || window.location.href.toLowerCase().includes('recovery')
 
-      setDebugInfo({ hasCode: !!code, hasToken: !!accessToken, type, hashType, isRecovery })
+      setDebugInfo({ hasCode: !!code, hasToken: !!accessToken, hasTokenHash: !!tokenHash, type, hashType, isRecovery })
 
       try {
         if (errorParam) throw new Error(searchParams.get('error_description') || 'Security link error.')
@@ -67,7 +68,11 @@ export const AuthCallback = () => {
         // 2. VERIFY (Prioritize Implicit/Token flow for reliability)
         setStatus('Verifying identity...')
 
-        if (accessToken) {
+        if (tokenHash) {
+          const otpType = hashType || 'signup'
+          const { error: otpError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: otpType })
+          if (otpError) throw otpError
+        } else if (accessToken) {
           // Implicit Flow: Use tokens directly from the URL hash
           const { error } = await supabase.auth.setSession({
             access_token: accessToken,

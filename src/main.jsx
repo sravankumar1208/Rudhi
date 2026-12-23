@@ -7,6 +7,18 @@ import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './components/AuthProvider'
 import { ErrorBoundary } from './components/ErrorBoundary'
 
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((registrations) => {
+    registrations.forEach((registration) => registration.unregister())
+  })
+}
+
+if (typeof window !== 'undefined' && window.caches) {
+  window.caches.keys().then((keys) => {
+    keys.forEach((key) => window.caches.delete(key))
+  })
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>

@@ -32,12 +32,19 @@ function wrapAuthError(err) {
     message = err.message || err.error_description || err.error || err.msg
   }
 
-  if (!message || message === '{}') {
-    message = 'An unexpected authentication error occurred. Please try again.'
-  }
-
   if (message === 'Failed to fetch') {
     return new Error('Cannot reach authentication server. Please check your internet connection.')
+  }
+
+  if (!message || message === '{}') {
+    const status = err?.status
+    if (status >= 500) {
+      message = `Authentication server error (${status}). Please try again shortly.`
+    } else if (status) {
+      message = `Authentication request failed (${status}). Please try again.`
+    } else {
+      message = 'An unexpected authentication error occurred. Please try again.'
+    }
   }
 
   const finalError = new Error(message)
